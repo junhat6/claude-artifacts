@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>決定のステップ：決選投票の置き場所と、付箋を選ぶ流れ 5 案</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --primary: #035ede; --primary-strong: #0049b4; --primary-soft: #e8f1ff;
+  --ink: #121d2f; --muted: #516079; --line: #dde5f1; --line-strong: #8391a6;
+  --surface: #fff; --surface-muted: #eff3f8; --canvas: #f8fbfe;
+  --select: #0b93f5; --decided: #1e8e3e; --decided-text: #188038; --excluded: #5f6c81;
+  --focus: #c2410c;
+  --vote-s: #c70036; --vote-s-soft: #ffe4e6; --vote-o: #1447e6; --vote-o-soft: #dbeafe;
+  --shadow-tool: 0 8px 24px rgb(18 29 47 / 8%);
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--canvas); color: var(--ink); font-family: "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", system-ui, sans-serif; line-height: 1.7; -webkit-text-size-adjust: 100%; }
+button { font: inherit; color: inherit; }
+svg.ic { width: 1em; height: 1em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ───── ページの枠（見本の外） ───── */
+.page { max-width: 1234px; margin: 0 auto; padding: 28px 16px 80px; }
+.page h1 { font-size: 24px; line-height: 1.4; margin: 0 0 12px; font-weight: 700; }
+.rec { margin: 0 0 14px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--primary); border-radius: 12px; font-size: 15px; }
+.rec b { font-weight: 700; }
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+.toc a { display: inline-flex; align-items: center; height: 36px; padding: 0 12px; border-radius: 9999px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 700; }
+.toc a:hover { border-color: var(--line-strong); }
+.toc a[data-rec] { border-color: var(--primary); color: var(--primary-strong); }
+.cmp-wrap { overflow-x: auto; }
+.cmp { width: 100%; border-collapse: collapse; margin: 0 0 14px; font-size: 13px; background: var(--surface); border: 1px solid var(--line); }
+.cmp th, .cmp td { text-align: left; padding: 7px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.cmp tr:last-child td { border-bottom: 0; }
+.cmp th { font-size: 12px; color: var(--muted); font-weight: 700; background: var(--surface-muted); white-space: nowrap; }
+.cmp td:first-child { font-weight: 700; white-space: nowrap; }
+.how { margin: 0 0 28px; font-size: 13px; color: var(--muted); }
+.case { margin: 0 0 44px; scroll-margin-top: 12px; }
+.case-head { display: flex; align-items: baseline; gap: 12px; margin: 0 0 8px; flex-wrap: wrap; }
+.case-head h2 { margin: 0; font-size: 18px; line-height: 1.5; font-weight: 700; }
+.case-head .tag { font-size: 12px; font-weight: 700; color: var(--primary-strong); background: var(--primary-soft); border-radius: 9999px; padding: 1px 10px; }
+.case-head p { margin: 0; font-size: 14px; color: var(--muted); flex: 1 1 320px; }
+.case-head .reset { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; height: 30px; padding: 0 10px; font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer; }
+.case-head .reset:hover { border-color: var(--line-strong); color: var(--ink); }
+.fit { position: relative; width: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #fcfdfe; }
+
+/* ───── 盤面の見本（1200 × 640 を枠の幅に合わせて縮める） ───── */
+.stage { position: absolute; left: 0; top: 0; width: 1200px; height: 640px; transform-origin: 0 0; background: #fcfdfe; user-select: none; -webkit-user-select: none; overflow: hidden; }
+.board { position: absolute; inset: 0; cursor: default; transform-origin: 0 0; transition: transform .22s ease-out; }
+.stage[data-board-cursor="crosshair"] .board { cursor: crosshair; }
+.stage[data-board-cursor="pointer"] .board .note { cursor: pointer; }
+.stage[data-board-cursor="none"] .board, .stage[data-board-cursor="none"] .board * { cursor: none !important; }
+
+.loc { position: absolute; left: 12px; top: 12px; display: flex; align-items: center; gap: 8px; z-index: 40; }
+.locbox { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 14px 0 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-tool); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.locbox .num { background: var(--primary); color: #fff; border-radius: 9999px; padding: 0 10px; font-size: 12px; line-height: 24px; }
+.locbox.guide { border-color: var(--primary); }
+.topr { position: absolute; right: 12px; top: 12px; display: flex; align-items: flex-start; gap: 8px; z-index: 46; }
+.timer { height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-tool); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* 道具の列とズームの列（左下） */
+.tools { position: absolute; left: 12px; bottom: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; z-index: 40; }
+.hud { display: flex; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-tool); }
+.hud.col { flex-direction: column; align-items: center; }
+.hud .sep { width: 28px; height: 1px; background: var(--line); margin: 2px 0; }
+.tbtn { width: 44px; height: 44px; border: 0; background: transparent; border-radius: 12px; display: grid; place-items: center; font-size: 20px; color: var(--ink); cursor: pointer; }
+.tbtn:hover { background: var(--surface-muted); }
+.tbtn[aria-pressed="true"] { background: var(--surface-muted); }
+.tbtn.zoom { width: 56px; font-size: 13px; font-weight: 700; }
+.tbtn[disabled] { color: var(--line-strong); cursor: default; background: transparent; }
+
+/* ボタン（実際の Button と同じ高さ・角丸） */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid transparent; border-radius: 12px; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; height: 44px; padding: 0 12px; background: transparent; }
+.btn svg { font-size: 16px; }
+.btn.secondary { background: var(--surface-muted); }
+.btn.secondary:hover { background: color-mix(in oklch, var(--surface-muted), var(--ink) 5%); }
+.btn.outline { background: var(--surface); border-color: var(--line); box-shadow: var(--shadow-tool); font-weight: 700; }
+.btn.outline:hover { background: var(--surface-muted); }
+.btn.primary { background: var(--primary); color: #fff; font-weight: 700; }
+.btn.primary:hover { background: var(--primary-strong); }
+.btn.green { background: var(--decided); color: #fff; font-weight: 700; }
+.btn.green:hover { background: #17732f; }
+.btn[disabled] { opacity: .45; cursor: default; pointer-events: none; }
+.btn.lg { height: 52px; padding: 0 20px; font-size: 16px; border-radius: 14px; }
+.btn.lg svg { font-size: 18px; }
+.split { display: flex; box-shadow: var(--shadow-tool); border-radius: 12px; }
+.split .btn.primary:first-child { border-radius: 12px 0 0 12px; }
+.split .btn.primary.caret { border-radius: 0 12px 12px 0; padding: 0 10px; border-left: 1px solid rgb(255 255 255 / 35%); }
+.split .btn.primary[aria-disabled="true"]:first-child { background: color-mix(in oklab, var(--primary) 45%, white); cursor: default; }
+.menu { position: absolute; top: 52px; right: 0; min-width: 220px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgb(18 29 47 / 16%); display: none; }
+.menu[data-open] { display: block; }
+.menu button { width: 100%; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; font-size: 14px; text-align: left; cursor: pointer; }
+.menu button svg { font-size: 16px; color: var(--muted); }
+.menu button:hover { background: var(--surface-muted); }
+.menu button[disabled] { color: var(--line-strong); cursor: default; background: transparent; }
+.menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 2px; }
+.relwrap { position: relative; }
+
+/* ───── 付箋（200 × 150、紙の影） ───── */
+.note { position: absolute; width: 200px; height: 150px; border-radius: 2px; z-index: 10; transition: opacity .15s ease-out, filter .15s ease-out; }
+.note .paper, .note .content, .note .votes, .note .stamp-layer { transform-origin: center center; transition: transform .2s ease-out; }
+.note .paper { position: absolute; inset: 0; border-radius: 2px; background: var(--paper); box-shadow: 0 4px 5px -5px rgba(15,23,31,.6), 0 11px 13px -10px rgba(15,23,31,.4), 0 36px 10px -10px rgba(15,23,44,.024) inset; outline: 4px solid transparent; outline-offset: 4px; transition: transform .2s ease-out, box-shadow .2s ease-out, outline-color .15s ease-out; }
+.note .content { position: absolute; inset: 0; padding: 8px; font-size: 16px; line-height: 24px; overflow: hidden; border-radius: 2px; }
+.note .content p { margin: 0; }
+.note[data-excluded] { z-index: 0; opacity: .45; filter: grayscale(1); }
+.note[data-excluded] .paper { box-shadow: none; border: 1px dashed rgb(95 108 129 / 75%); }
+
+/* 票の札（右下の角にはみ出す）。決選投票の後、前の票は灰色で残る */
+.votes { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+.votes .row { position: absolute; right: -8px; bottom: -20px; display: flex; gap: 4px; align-items: center; }
+.vbadge { height: 28px; display: flex; align-items: center; gap: 3px; padding: 0 7px 0 4px; background: var(--surface); border: 1px solid; border-radius: 9999px; font-size: 12px; font-weight: 700; color: var(--ink); }
+.vbadge i { width: 18px; height: 18px; display: grid; place-items: center; border: 1.5px solid; font-size: 11px; }
+.vbadge.s { border-color: rgb(199 0 54 / 45%); } .vbadge.s i { border-radius: 50%; border-color: var(--vote-s); background: var(--vote-s-soft); color: var(--vote-s); }
+.vbadge.o { border-color: rgb(20 71 230 / 45%); } .vbadge.o i { border-radius: 5px; border-color: var(--vote-o); background: var(--vote-o-soft); color: var(--vote-o); }
+.stage[data-runoff] .votes .prev .vbadge { height: 22px; font-size: 11px; color: var(--muted); border-color: var(--line); background: var(--surface-muted); filter: grayscale(1); opacity: .9; }
+.stage[data-runoff] .votes .prev .vbadge i { width: 14px; height: 14px; font-size: 9px; }
+.votes .now { display: flex; gap: 4px; }
+.vbadge.pop { animation: pop .22s ease-out; }
+@keyframes pop { 0% { transform: scale(.6); } 100% { transform: scale(1); } }
+
+/* 決定のはんこ（今の画面と同じ。押すアニメーションは変えない） */
+.note[data-decided] { z-index: 20; }
+.note[data-decided] .paper, .note[data-decided] .content, .note[data-decided] .votes, .note[data-decided] .stamp-layer { transform: scale(1.1); transition: transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s ease-out, outline-color .2s ease-out; }
+.note[data-decided] .paper { outline-color: var(--decided); box-shadow: 0 6px 4px -4px rgba(15,23,42,.35), 0 26px 32px -10px rgba(15,23,42,.38); }
+.stamp-layer { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
+.stamp { pointer-events: none; position: absolute; right: -36px; top: -32px; width: 64px; height: 64px; border-radius: 50%; border: 3px solid var(--decided); background: var(--surface); color: var(--decided-text); display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 900; box-shadow: 0 4px 10px rgba(0,0,0,.18); opacity: 0; padding: 0; transform: rotate(-12deg) scale(2.6); transition: opacity .15s ease-out, transform 0s linear .15s; }
+.stamp::after { content: ""; position: absolute; inset: 3px; border: 1.5px solid var(--decided-text); border-radius: 50%; }
+.note[data-decided] .stamp { opacity: 1; pointer-events: auto; cursor: pointer; transform: rotate(-12deg) scale(1); transition: opacity .22s ease-in, transform .28s cubic-bezier(.55,0,.85,.35); }
+.note[data-decided] .stamp:hover { background: var(--decided); color: var(--surface); }
+
+/* E のパレットの「除外」のはんこ */
+.xseal { position: absolute; right: 8px; bottom: 8px; width: 44px; height: 44px; border-radius: 50%; border: 2.5px dashed var(--excluded); background: var(--surface); color: var(--excluded); font-size: 12px; font-weight: 900; display: none; align-items: center; justify-content: center; padding: 0; cursor: pointer; z-index: 26; transform: rotate(-12deg); box-shadow: 0 3px 8px rgba(0,0,0,.2); }
+.xseal::after { content: ""; position: absolute; inset: 2.5px; border-radius: 50%; border: 1.2px dashed currentColor; }
+.note[data-excluded] .xseal { display: flex; }
+.note.sealed .xseal { animation: seal .3s cubic-bezier(.55,0,.85,.35); }
+@keyframes seal { 0% { transform: rotate(-12deg) scale(2.4); opacity: 0; } 55% { opacity: 1; } 100% { transform: rotate(-12deg) scale(1); opacity: 1; } }
+.xseal:hover { background: var(--excluded); color: #fff; }
+.stage[data-picking] .xseal, .stage[data-runoff] .xseal { pointer-events: none; }
+
+/* カーソルに付いてくる印 */
+.follow { position: absolute; left: 0; top: 0; z-index: 60; pointer-events: none; display: none; will-change: transform; }
+.follow[data-show] { display: block; }
+.mark { position: absolute; left: 0; top: 0; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; box-shadow: 0 4px 8px rgba(0,0,0,.18); transform: translate(-50%,-50%) rotate(-12deg); background: rgb(255 255 255 / 92%); }
+.mark::after { content: ""; position: absolute; inset: 2.5px; border-radius: 50%; border: 1.2px solid currentColor; }
+.mark.decide { border: 2.5px solid var(--decided); color: var(--decided-text); }
+.mark.exclude { border: 2.5px dashed var(--excluded); color: var(--excluded); }
+.mark.exclude::after { border-style: dashed; }
+.mark.restore { border: 2.5px solid var(--ink); color: var(--ink); }
+.mark.pick { border: 2.5px solid var(--primary); color: var(--primary-strong); }
+.mark.unpick { border: 2.5px dashed var(--line-strong); color: var(--muted); }
+.mark.dim { opacity: .35; }
+
+/* ───── 下中央：E の台（はんこを手に取る台）と確定済みの帯 ───── */
+.dock { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; justify-content: center; align-items: flex-end; gap: 8px; pointer-events: none; z-index: 40; }
+.dock > * { pointer-events: auto; }
+.tray { display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-tool); }
+.tray .slot { width: 60px; height: 60px; border-radius: 50%; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; position: relative; padding: 0; }
+.tray .slot:hover { background: var(--surface-muted); }
+.tray .slot[data-mode="normal"] { width: 44px; height: 44px; border-radius: 12px; font-size: 20px; }
+.tray .slot[data-mode="normal"][aria-pressed="true"] { background: var(--surface-muted); }
+.tray .slot .hole { position: absolute; inset: 6px; border-radius: 50%; border: 2px dashed var(--line-strong); background: var(--surface-muted); display: none; }
+.tray .slot[aria-pressed="true"] .hole { display: block; }
+.tray .slot[aria-pressed="true"] .seal-pic { display: none; }
+.seal-pic { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; position: relative; background: var(--surface); font-size: 13px; font-weight: 900; transform: rotate(-12deg); box-shadow: 0 4px 8px rgba(0,0,0,.18); }
+.seal-pic::after { content: ""; position: absolute; inset: 2.5px; border-radius: 50%; border: 1.2px solid currentColor; }
+.seal-pic.decide { border: 2.5px solid var(--decided); color: var(--decided-text); }
+.seal-pic.x { border: 2.5px dashed var(--excluded); color: var(--excluded); }
+.seal-pic.x::after { border-style: dashed; }
+.donebar { display: flex; align-items: center; gap: 12px; height: 56px; max-width: 576px; padding: 6px 6px 6px 16px; background: var(--surface); border: 1px solid rgb(30 142 62 / 40%); border-radius: 16px; box-shadow: var(--shadow-tool); }
+.donebar > svg { font-size: 20px; color: var(--decided-text); }
+.donebar .t1 { margin: 0; font-size: 12px; line-height: 1.4; font-weight: 600; color: var(--decided-text); }
+.donebar .t2 { margin: 0; font-size: 14px; line-height: 1.4; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px; }
+.barbox { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 6px 6px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-tool); }
+.barbox.accent { border: 2px solid var(--primary); }
+.barbox .say { margin: 0; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.count { display: inline-flex; align-items: baseline; gap: 2px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.count b { font-size: 20px; }
+.count small { font-size: 12px; color: var(--muted); font-weight: 700; }
+.count.low b { color: var(--muted); }
+.vsep { width: 1px; align-self: stretch; margin: 6px 2px; background: var(--line); }
+
+/* 右下の隅（B の置き場所） */
+.corner { position: absolute; right: 12px; bottom: 12px; z-index: 41; display: flex; gap: 8px; align-items: center; }
+
+/* 上中央の 1 行（B・C の案内） */
+.topcenter { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 45; height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 18px; border-radius: 9999px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; box-shadow: var(--shadow-tool); }
+.topcenter[hidden] { display: none; }
+.topcenter.light { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+
+/* ───── 決選投票に使う付箋を選ぶ画面：案ごとの見せ方 ───── */
+/* 共通：選んでいない付箋は薄くする（除外済みは除外の見た目のまま） */
+.stage[data-picking] .note:not([data-pick]):not([data-excluded]) { opacity: .5; }
+.stage[data-picking] .note[data-excluded][data-pick] { opacity: 1; filter: none; z-index: 10; }
+.stage[data-picking] .note[data-excluded][data-pick] .paper { border: 0; box-shadow: 0 4px 5px -5px rgba(15,23,31,.6), 0 11px 13px -10px rgba(15,23,31,.4); }
+
+/* A・D：今の選択と同じ青い枠 */
+.stage[data-look="ring"] .note[data-pick] .paper { outline-color: var(--select); outline-offset: 3px; outline-width: 3px; }
+
+/* B：右上の丸いチェック */
+.check { position: absolute; right: -12px; top: -12px; width: 32px; height: 32px; border-radius: 50%; display: none; place-items: center; z-index: 27; background: var(--surface); border: 2px solid var(--line-strong); color: transparent; font-size: 18px; box-shadow: 0 2px 6px rgb(0 0 0 / 15%); transition: background-color .12s ease-out, transform .12s ease-out; }
+.stage[data-look="check"][data-picking] .check { display: grid; }
+.stage[data-look="check"] .note[data-pick] .check { background: var(--primary); border-color: var(--primary); color: #fff; }
+.stage[data-look="check"] .note[data-pick] .check svg { stroke-width: 3; }
+
+/* C：スポットライト（選んでいない付箋は暗い膜の下に沈む） */
+.dim { position: absolute; inset: 0; background: rgb(18 29 47 / 52%); z-index: 5; pointer-events: none; opacity: 0; transition: opacity .2s ease-out; }
+.stage[data-look="spot"][data-picking] .dim { opacity: 1; }
+.stage[data-look="spot"][data-picking] .note { z-index: 3; opacity: 1; filter: grayscale(.6); }
+.stage[data-look="spot"][data-picking] .note[data-pick] { z-index: 12; filter: none; opacity: 1; }
+.stage[data-look="spot"][data-picking] .note[data-pick] .paper { box-shadow: 0 0 0 2px #fff, 0 18px 30px -10px rgb(0 0 0 / 55%); }
+.bigcount { display: flex; align-items: baseline; gap: 4px; font-variant-numeric: tabular-nums; font-weight: 800; }
+.bigcount b { font-size: 28px; line-height: 1; }
+.bigcount small { font-size: 14px; color: var(--muted); }
+
+/* D：右のパネルに一覧（盤面は左へ縮める） */
+.stage[data-look="ring"][data-panel] .board { transform: scale(.76) translate(-60px, 40px); }
+.panel { position: absolute; right: 12px; top: 68px; bottom: 12px; width: 330px; z-index: 44; display: none; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 32px rgb(18 29 47 / 14%); overflow: hidden; }
+.stage[data-panel] .panel { display: flex; }
+.panel .ph { padding: 14px 14px 10px; border-bottom: 1px solid var(--line); }
+.panel .ph p { margin: 0 0 8px; font-size: 14px; font-weight: 700; line-height: 1.5; }
+.panel .ph label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--muted); cursor: pointer; }
+.panel ul { list-style: none; margin: 0; padding: 6px; overflow: auto; flex: 1; }
+.panel li label { display: flex; align-items: flex-start; gap: 10px; padding: 8px; border-radius: 10px; font-size: 13px; line-height: 1.5; cursor: pointer; }
+.panel li label:hover { background: var(--surface-muted); }
+.panel li .sw { width: 14px; height: 14px; border-radius: 2px; flex: none; margin-top: 3px; background: var(--paper); box-shadow: 0 1px 2px rgb(0 0 0 / 25%); }
+.panel li[data-ex] label { color: var(--muted); }
+.panel li[data-ex] .sw { filter: grayscale(1); opacity: .5; }
+.panel input[type="checkbox"] { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--primary); flex: none; }
+.panel .pf { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 10px; border-top: 1px solid var(--line); }
+.panel .pf .count { margin-right: auto; padding-left: 6px; }
+
+/* E：付箋に押す「決選」の青いはんこ */
+.rseal { position: absolute; right: -18px; top: -18px; width: 44px; height: 44px; border-radius: 50%; display: none; align-items: center; justify-content: center; z-index: 27; border: 2.5px solid var(--primary); background: var(--surface); color: var(--primary-strong); font-size: 12px; font-weight: 900; transform: rotate(-12deg); box-shadow: 0 3px 8px rgba(0,0,0,.2); pointer-events: none; }
+.rseal::after { content: ""; position: absolute; inset: 2.5px; border-radius: 50%; border: 1.2px solid currentColor; }
+.stage[data-look="seal"][data-picking] .note[data-pick] .rseal { display: flex; }
+.stage[data-look="seal"][data-picking] .note.just .rseal { animation: seal .3s cubic-bezier(.55,0,.85,.35); }
+.sealcount { width: 52px; height: 52px; border-radius: 50%; border: 2.5px solid var(--primary); color: var(--primary-strong); display: grid; place-items: center; font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; transform: rotate(-12deg); position: relative; background: var(--surface); }
+.sealcount::after { content: ""; position: absolute; inset: 2.5px; border-radius: 50%; border: 1.2px solid currentColor; }
+.sealcount.low { border-style: dashed; border-color: var(--line-strong); color: var(--muted); }
+
+/* ───── 予告の帯（実際の帯と同じ形）と決選投票の盤面 ───── */
+.bandwrap { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); z-index: 70; display: none; }
+.bandwrap[data-show] { display: block; }
+.band { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 24px; width: 100%; padding: 16px max(24px, calc(50% - 400px)); border-block: 3px solid var(--focus); background: var(--surface); box-shadow: var(--shadow-tool); animation: band-appear .16s ease-out; }
+@keyframes band-appear { from { opacity: 0; transform: scaleY(.92); } to { opacity: 1; transform: scaleY(1); } }
+.ring { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: conic-gradient(var(--focus) calc(var(--left, 1) * 100%), var(--surface-muted) 0); }
+.ring span { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--surface); font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+.band .t p { margin: 0; }
+.band .who, .band .lead { font-size: 12px; line-height: 1.5; color: var(--muted); }
+.band .lead { margin-top: 4px; font-weight: 700; }
+.band .step { font-size: 36px; font-weight: 800; line-height: 1.2; }
+.band .stop { min-width: 148px; height: 76px; padding: 0 24px; border: 2px solid var(--ink); border-radius: 14px; background: var(--surface); font-size: 24px; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.band .stop:hover { background: var(--surface-muted); }
+.stage[data-runoff] .note:not([data-cand]) { opacity: .35; filter: grayscale(1); z-index: 0; }
+.stage[data-runoff] .note[data-cand] { cursor: pointer; }
+.vtile { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; border: 2px solid var(--vote-s); border-radius: 16px; background: color-mix(in oklab, var(--vote-s-soft) 60%, white); font-size: 14px; font-weight: 700; }
+.vtile i { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--vote-s); background: var(--vote-s-soft); color: var(--vote-s); font-size: 20px; font-style: normal; }
+
+@media (prefers-reduced-motion: reduce) {
+  .note *, .note, .board, .band, .dim { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>決定のステップ：決選投票の置き場所と、付箋を選ぶ流れ 5 案</h1>
+  <p class="rec"><b>おすすめ：A（「次のステップへ」の隣）</b>　「次へ進むか、もう一度しぼるか」を決める所に並ぶので台のはんこと取り違えず、選ぶ画面も今の青い選択枠と台の位置の帯だけで済み、新しい見た目がいちばん少ないため。</p>
+  <ul class="toc" id="toc"></ul>
+  <div class="cmp-wrap"><table class="cmp">
+    <tr><th>案</th><th>置き場所（文言）</th><th>選んだ付箋の見せ方</th><th>案内の 1 行</th><th>始める・やめる</th><th>枚数</th><th>0 枚・1 枚</th></tr>
+    <tr><td>A</td><td>右上、「次のステップへ」の左（決選投票）</td><td>今の選択と同じ青い枠</td><td>台の位置の帯の左</td><td>台の位置の帯の右</td><td>帯の中「5 枚」</td><td>始めるを押せない</td></tr>
+    <tr><td>B</td><td>右下の隅、台から離す（決選投票）</td><td>付箋の右上の丸いチェック</td><td>上中央の黒い 1 行</td><td>押した右下の隅にそのまま</td><td>ボタンの中「5 枚で始める」</td><td>1 枚なら「この付箋に決定」に替わる</td></tr>
+    <tr><td>C</td><td>左上、ステップ名の横（しぼって投票）</td><td>暗い膜の上に浮かぶ</td><td>上中央の白い 1 行</td><td>下中央に大きく</td><td>大きな数字「5 / 7」</td><td>始めるを押せない</td></tr>
+    <tr><td>D</td><td>右上の「…」のメニューの中（候補をしぼって投票）</td><td>青い枠 ＋ 右のパネルの一覧</td><td>パネルの見出し</td><td>パネルの下</td><td>パネルの下「5 枚」</td><td>始めるを押せない（「すべて」で一括）</td></tr>
+    <tr><td>E</td><td>「次のステップへ」の▾の中（決選投票）</td><td>付箋に青い「決選」のはんこ</td><td>左上のステップ名と入れ替わる</td><td>台の位置に、はんこの数と並ぶ</td><td>青い丸のはんこに数字</td><td>始めるを押せない</td></tr>
+  </table></div>
+  <p class="how">どの見本も動きます。下の台で「決定」「除外」のはんこを持ち替えられます（前回の E 案のまま）。決選投票を押すと、除外していない付箋が最初から全部選ばれた画面になり、付箋を押して外す・足すができます。始めると予告の帯（「まって！」で選ぶ画面に戻る）のあと、決選投票の盤面になります。前の票は灰色の小さな札で残り、候補の付箋を押すと新しい票が付きます。</p>
+  <div id="cases"></div>
+</div>
+
+<script>
+const ICONS = {"mouse-pointer-2":"<path d=\"M13.97 15.76a3 3 0 0 1 1.8-1.8l5.71-2.08a1 1 0 0 0-.1-1.8l-17-7a1 1 0 0 0-1.3 1.3l7 17a1 1 0 0 0 1.86-.04z\"/>","hand":"<path d=\"M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2\"/><path d=\"M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2\"/><path d=\"M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8\"/><path d=\"M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15\"/>","undo-2":"<path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11\"/>","redo-2":"<path d=\"m15 14 5-5-5-5\"/><path d=\"M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13\"/>","x":"<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m16 9-5.5 5.5L8 12\"/>","minus":"<path d=\"M5 12h14\"/>","plus":"<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>","maximize-2":"<path d=\"M15 3h6v6\"/><path d=\"m21 3-7 7\"/><path d=\"m3 21 7-7\"/><path d=\"M9 21H3v-6\"/>","star":"<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z\"/>","users":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/>","check":"<path d=\"M20 6 9 17l-5-5\"/>","vote":"<path d=\"m9 12 2 2 4-4\"/><path d=\"M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5V7Z\"/><path d=\"M22 19H2\"/>","chevron-down":"<path d=\"m6 9 6 6 6-6\"/>","ellipsis":"<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>","arrow-right":"<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>","timer":"<path d=\"M10 2h4\"/><path d=\"M12 14l3-3\"/><circle cx=\"12\" cy=\"14\" r=\"8\"/>","download":"<path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/>","settings":"<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>"};
+const ic = (name) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+
+// 見本の付箋（作った例。実際の利用者の発言ではない）
+const NOTES = [
+  { id: "n1", x: 170, y: 84,  paper: "#FFE86D", text: "集合時間がばらばらで、準備が進まない", s: 3, o: 2 },
+  { id: "n2", x: 410, y: 84,  paper: "#86B4F9", text: "買い出しの担当が毎回決まらない", s: 3, o: 2 },
+  { id: "n3", x: 650, y: 84,  paper: "#FDC8CE", text: "当日の役割が直前まで分からない", s: 2, o: 3 },
+  { id: "n4", x: 890, y: 84,  paper: "#77C7BE", text: "予算の残りを誰も把握していない", s: 0, o: 1 },
+  { id: "n5", x: 170, y: 284, paper: "#FDC8CE", text: "連絡が複数のアプリに散らばる", s: 1, o: 0 },
+  { id: "n6", x: 410, y: 284, paper: "#FFE86D", text: "片付けが一部の人に偏る", s: 2, o: 1 },
+  { id: "n7", x: 650, y: 284, paper: "#77C7BE", text: "雨の日の代わりの案がない", s: 0, o: 0 },
+  { id: "n8", x: 890, y: 284, paper: "#86B4F9", text: "備品の置き場所が分からない", s: 0, o: 0, excluded: true },
+];
+
+const CASES = [
+  { id: "A", rec: true, look: "ring",  name: "A　「次のステップへ」の隣", aim: "進むか・もう一度しぼるかを決める右上にまとめる。選ぶ画面は台が帯に替わるだけ。" },
+  { id: "B", look: "check", name: "B　右下の隅", aim: "台と反対の隅に離して置き、押した所でそのまま始める。1 枚に絞れたら決定に替わる。" },
+  { id: "C", look: "spot",  name: "C　ステップ名の横", aim: "いまのステップを言い直す操作としてステップ名に並べる。選んだ付箋だけ光で浮かせる。" },
+  { id: "D", look: "ring",  name: "D　「…」のメニューの中", aim: "めったに使わない操作として奥にしまう。選ぶのは右の一覧でも盤面でもできる。" },
+  { id: "E", look: "seal",  name: "E　「次のステップへ」の▾の中", aim: "次へ進む道の分かれ道として▾にしまう。選ぶのも台と同じ、はんこを押す手応え。" },
+];
+
+const GUIDE = "決選投票に使う付箋を選んでください";
+
+function createCase(def) {
+  const section = document.createElement("section");
+  section.className = "case";
+  section.id = `case-${def.id}`;
+  section.innerHTML = `
+    <div class="case-head">
+      <h2>${def.name}</h2>${def.rec ? '<span class="tag">おすすめ</span>' : ""}
+      <p>${def.aim}</p>
+      <button type="button" class="reset">最初に戻す</button>
+    </div>
+    <div class="fit"><div class="stage" data-case="${def.id}" data-look="${def.look}">
+      <div class="board"><div class="dim"></div></div>
+      <div class="loc"></div>
+      <div class="topr"></div>
+      <div class="tools">
+        <div class="hud col">
+          <button type="button" class="tbtn" aria-pressed="true" title="選択ツール">${ic("mouse-pointer-2")}</button>
+          <button type="button" class="tbtn" title="手のひらツール">${ic("hand")}</button>
+          <span class="sep"></span>
+          <button type="button" class="tbtn" disabled title="移動を元に戻す">${ic("undo-2")}</button>
+          <button type="button" class="tbtn" disabled title="移動をやり直す">${ic("redo-2")}</button>
+        </div>
+        <div class="hud">
+          <button type="button" class="tbtn" title="キャンバスを縮小">${ic("minus")}</button>
+          <button type="button" class="tbtn zoom">100%</button>
+          <button type="button" class="tbtn" title="キャンバスを拡大">${ic("plus")}</button>
+          <button type="button" class="tbtn" title="付箋全体を表示">${ic("maximize-2")}</button>
+        </div>
+      </div>
+      <div class="topcenter" hidden></div>
+      <div class="dock"></div>
+      <div class="corner"></div>
+      <aside class="panel" aria-label="${GUIDE}"></aside>
+      <div class="bandwrap"></div>
+      <div class="follow"></div>
+    </div></div>`;
+
+  const fit = section.querySelector(".fit");
+  const stage = section.querySelector(".stage");
+  const board = section.querySelector(".board");
+  const loc = section.querySelector(".loc");
+  const topr = section.querySelector(".topr");
+  const topcenter = section.querySelector(".topcenter");
+  const dock = section.querySelector(".dock");
+  const corner = section.querySelector(".corner");
+  const panel = section.querySelector(".panel");
+  const bandwrap = section.querySelector(".bandwrap");
+  const follow = section.querySelector(".follow");
+
+  let scale = 1;
+  function fitStage() {
+    scale = Math.min(1, fit.clientWidth / 1200);
+    stage.style.transform = `scale(${scale})`;
+    fit.style.height = `${640 * scale}px`;
+  }
+  new ResizeObserver(fitStage).observe(fit);
+
+  // view: "board"（決定のステップ）| "pick"（付箋を選ぶ）| "notice"（予告の帯）| "runoff"（決選投票の盤面）
+  let state;
+  let pointer = null;
+  let overId = null;
+  let menuOpen = false;
+  let bandTimer = 0;
+
+  const noteEls = new Map();
+  for (const n of NOTES) {
+    const el = document.createElement("div");
+    el.className = "note";
+    el.dataset.id = n.id;
+    el.style.cssText = `left:${n.x}px;top:${n.y}px;--paper:${n.paper}`;
+    el.innerHTML = `
+      <div class="paper"></div>
+      <div class="content"><p>${n.text}</p></div>
+      <div class="votes"><div class="row"><span class="prev" style="display:flex;gap:4px"></span><span class="now"></span></div></div>
+      <button type="button" class="xseal" title="除外を戻す">除外</button>
+      <span class="check">${ic("check")}</span>
+      <span class="rseal">決選</span>
+      <div class="stamp-layer"><button type="button" class="stamp" title="確定を取り消す">決定</button></div>`;
+    board.appendChild(el);
+    noteEls.set(n.id, el);
+  }
+  const votesHtml = (s, o) =>
+    (s ? `<span class="vbadge s"><i>${ic("star")}</i>${s}</span>` : "") + (o ? `<span class="vbadge o"><i>${ic("users")}</i>${o}</span>` : "");
+  const noteOf = (id) => NOTES.find((n) => n.id === id);
+
+  function reset() {
+    clearInterval(bandTimer);
+    state = {
+      view: "board",
+      mode: "decide", // 決定のステップは入った時点で「決定する」モード（人ごと）
+      decidedId: null,
+      excluded: new Set(NOTES.filter((n) => n.excluded).map((n) => n.id)),
+      picks: new Set(),
+      cands: new Set(),
+      newVotes: new Map(),
+      left: 0,
+    };
+    menuOpen = false;
+    for (const n of NOTES) noteEls.get(n.id).querySelector(".prev").innerHTML = votesHtml(n.s, n.o);
+    sync();
+  }
+
+  // ── 操作 ──
+  function setMode(mode) { state.mode = mode; sync(); }
+  function exclude(id) {
+    if (state.excluded.has(id) || state.decidedId === id) return;
+    state.excluded.add(id);
+    const el = noteEls.get(id);
+    el.classList.remove("sealed"); void el.offsetWidth; el.classList.add("sealed");
+    sync();
+  }
+  function restore(id) { state.excluded.delete(id); sync(); }
+  function decide(id) {
+    if (state.excluded.has(id)) return;
+    state.decidedId = id;
+    state.mode = "normal";
+    sync();
+  }
+  function clearDecision() { state.decidedId = null; state.mode = "decide"; sync(); }
+
+  function openPick() {
+    if (state.decidedId !== null) return;
+    menuOpen = false;
+    state.view = "pick";
+    // 除外されていない付箋が最初から全部選ばれている
+    state.picks = new Set(NOTES.filter((n) => !state.excluded.has(n.id)).map((n) => n.id));
+    sync();
+  }
+  function togglePick(id) {
+    if (state.picks.has(id)) state.picks.delete(id);
+    else {
+      state.picks.add(id);
+      const el = noteEls.get(id);
+      el.classList.remove("just"); void el.offsetWidth; el.classList.add("just");
+    }
+    sync();
+  }
+  function cancelPick() { state.view = "board"; sync(); }
+  function startNotice() {
+    if (state.picks.size < 2) return;
+    state.view = "notice";
+    state.left = 5; // 実際の帯と同じ 5 秒
+    sync();
+    clearInterval(bandTimer);
+    bandTimer = setInterval(() => {
+      state.left -= 1;
+      if (state.left <= 0) {
+        clearInterval(bandTimer);
+        state.view = "runoff";
+        state.cands = new Set(state.picks);
+        state.newVotes = new Map();
+        state.decidedId = null;
+      }
+      sync();
+    }, 1000);
+  }
+  function hold() { clearInterval(bandTimer); state.view = "pick"; sync(); }
+  function vote(id) {
+    if (!state.cands.has(id)) return;
+    const used = [...state.newVotes.values()].reduce((a, b) => a + b, 0);
+    if (used >= 3) return;
+    state.newVotes.set(id, (state.newVotes.get(id) ?? 0) + 1);
+    sync();
+    noteEls.get(id).querySelector(".now .vbadge")?.classList.add("pop");
+  }
+
+  // ── 描画 ──
+  function sync() {
+    const v = state.view;
+    const picking = v === "pick";
+    stage.toggleAttribute("data-picking", picking);
+    stage.toggleAttribute("data-runoff", v === "runoff");
+    stage.toggleAttribute("data-panel", picking && def.id === "D");
+    for (const [id, el] of noteEls) {
+      el.toggleAttribute("data-excluded", state.excluded.has(id) && v !== "runoff");
+      el.toggleAttribute("data-decided", state.decidedId === id);
+      el.toggleAttribute("data-pick", (picking || v === "notice") && state.picks.has(id));
+      el.toggleAttribute("data-cand", v === "runoff" && state.cands.has(id));
+      const nv = state.newVotes.get(id);
+      el.querySelector(".now").innerHTML = v === "runoff" && nv ? `<span class="vbadge s"><i>${ic("star")}</i>${nv}</span>` : "";
+    }
+    if (v !== "notice") stage.toggleAttribute("data-picking", picking);
+    else stage.setAttribute("data-picking", ""); // 帯の間は選んだ見た目のまま
+    renderLoc();
+    renderTop();
+    renderDock();
+    renderCorner();
+    renderTopCenter();
+    renderPanel();
+    renderBand();
+    const m = state.mode;
+    stage.dataset.boardCursor =
+      v === "pick" ? (def.id === "E" ? "none" : "pointer")
+      : v === "runoff" ? "pointer"
+      : v === "board" && state.decidedId === null && m !== "normal" ? "none" : "default";
+    renderFollow();
+  }
+
+  const triggerLabel = { A: "決選投票", B: "決選投票", C: "しぼって投票", D: "候補をしぼって投票", E: "決選投票" }[def.id];
+  const blocked = () => state.decidedId !== null || state.view !== "board";
+  const countHtml = (n, cls = "") => `<span class="count ${n < 2 ? "low" : ""} ${cls}"><b>${n}</b><small>枚</small></span>`;
+
+  function renderLoc() {
+    const v = state.view;
+    const name = v === "runoff" ? "決選投票" : "決定";
+    if (def.id === "E" && v === "pick") {
+      loc.innerHTML = `<div class="locbox guide"><span class="num">1-5</span>${GUIDE}</div>`;
+      return;
+    }
+    let extra = "";
+    if (def.id === "C" && v === "board") extra = `<button type="button" class="btn outline" data-act="pick" ${blocked() ? "disabled" : ""}>${ic("vote")}${triggerLabel}</button>`;
+    loc.innerHTML = `<div class="locbox"><span class="num">1-5</span>${name}</div>${extra}`;
+  }
+
+  function renderTop() {
+    const v = state.view;
+    const timer = `<span class="timer">${ic("timer")}2:40</span>`;
+    const nextDisabled = v === "runoff" ? false : state.decidedId === null;
+    let html = timer;
+    if (def.id === "A" && v === "board") html += `<button type="button" class="btn outline" data-act="pick" ${blocked() ? "disabled" : ""}>${ic("vote")}${triggerLabel}</button>`;
+    if (def.id === "D") {
+      html += `<div class="relwrap"><button type="button" class="btn outline" data-act="menu" title="その他" style="width:44px;padding:0;font-size:20px" ${v === "board" ? "" : "disabled"}>${ic("ellipsis")}</button>
+        <div class="menu" ${menuOpen ? "data-open" : ""}>
+          <button type="button" data-act="pick" ${blocked() ? "disabled" : ""}>${ic("vote")}${triggerLabel}</button>
+          <hr><button type="button">${ic("download")}書き出す</button><button type="button">${ic("settings")}ルームの設定</button>
+        </div></div>`;
+    }
+    if (def.id === "E") {
+      html += `<div class="relwrap"><div class="split">
+          <button type="button" class="btn primary" ${nextDisabled ? 'aria-disabled="true"' : ""}>次のステップへ</button>
+          <button type="button" class="btn primary caret" data-act="menu" title="ほかの進め方" ${v === "board" ? "" : "disabled"}>${ic("chevron-down")}</button>
+        </div>
+        <div class="menu" ${menuOpen ? "data-open" : ""}>
+          <button type="button" data-act="pick" ${blocked() ? "disabled" : ""}>${ic("vote")}${triggerLabel}</button>
+        </div></div>`;
+    } else {
+      html += `<button type="button" class="btn primary" ${nextDisabled ? "disabled" : ""}>次のステップへ</button>`;
+    }
+    topr.innerHTML = html;
+  }
+
+  function trayHtml() {
+    const m = state.mode;
+    const on = (mode) => `aria-pressed="${m === mode}" data-mode="${mode}" data-act="mode"`;
+    return `<div class="tray" role="group" aria-label="モード">
+      <button type="button" class="slot" ${on("normal")} title="通常">${ic("mouse-pointer-2")}</button>
+      <button type="button" class="slot" ${on("decide")} title="決定"><span class="hole"></span><span class="seal-pic decide">決定</span></button>
+      <button type="button" class="slot" ${on("exclude")} title="除外"><span class="hole"></span><span class="seal-pic x">除外</span></button>
+    </div>`;
+  }
+
+  function renderDock() {
+    const v = state.view;
+    const n = state.picks.size;
+    if (v === "runoff") {
+      const used = [...state.newVotes.values()].reduce((a, b) => a + b, 0);
+      dock.innerHTML = `<div class="barbox"><div class="vtile"><i>${ic("star")}</i>共感　のこり ${3 - used}</div></div>`;
+      return;
+    }
+    if (v === "board" || v === "notice") {
+      if (state.decidedId !== null) {
+        dock.innerHTML = `<section class="donebar">${ic("circle-check")}<div><p class="t1">付箋を1件確定済み</p><p class="t2">${noteOf(state.decidedId).text}</p></div>
+          <button type="button" class="btn secondary" style="height:40px" data-act="clear">${ic("undo-2")}確定を取り消す</button></section>`;
+      } else dock.innerHTML = v === "notice" ? "" : trayHtml();
+      return;
+    }
+    // 選ぶ画面
+    if (def.id === "A") {
+      dock.innerHTML = `<div class="barbox accent"><p class="say">${GUIDE}</p><span class="vsep"></span>${countHtml(n)}
+        <button type="button" class="btn secondary" data-act="cancel">やめる</button>
+        <button type="button" class="btn primary" data-act="start" ${n < 2 ? "disabled" : ""}>${ic("vote")}始める</button></div>`;
+    } else if (def.id === "C") {
+      dock.innerHTML = `<div class="barbox" style="padding:8px 8px 8px 18px;gap:12px"><span class="bigcount"><b>${n}</b><small>/ ${NOTES.length}</small></span>
+        <button type="button" class="btn secondary lg" data-act="cancel">やめる</button>
+        <button type="button" class="btn primary lg" data-act="start" ${n < 2 ? "disabled" : ""}>${ic("vote")}始める</button></div>`;
+    } else if (def.id === "E") {
+      dock.innerHTML = `<div class="barbox" style="padding:8px 8px 8px 10px;gap:12px"><span class="sealcount ${n < 2 ? "low" : ""}">${n}</span>
+        <button type="button" class="btn secondary" data-act="cancel">やめる</button>
+        <button type="button" class="btn primary" data-act="start" ${n < 2 ? "disabled" : ""}>${ic("vote")}始める</button></div>`;
+    } else dock.innerHTML = ""; // B・D は台の位置を空ける
+  }
+
+  function renderCorner() {
+    if (def.id !== "B") { corner.innerHTML = ""; return; }
+    const v = state.view;
+    const n = state.picks.size;
+    if (v === "board") corner.innerHTML = `<button type="button" class="btn outline" data-act="pick" ${blocked() ? "disabled" : ""}>${ic("vote")}決選投票</button>`;
+    else if (v === "pick") {
+      const go =
+        n === 1
+          ? `<button type="button" class="btn green" data-act="decideOne">${ic("circle-check")}この付箋に決定</button>`
+          : `<button type="button" class="btn primary" data-act="start" ${n < 2 ? "disabled" : ""}>${ic("vote")}${n} 枚で始める</button>`;
+      corner.innerHTML = `<div class="barbox" style="padding:6px"><button type="button" class="btn secondary" data-act="cancel">やめる</button>${go}</div>`;
+    } else corner.innerHTML = "";
+  }
+
+  function renderTopCenter() {
+    const show = state.view === "pick" && (def.id === "B" || def.id === "C");
+    topcenter.hidden = !show;
+    topcenter.className = `topcenter${def.id === "C" ? " light" : ""}`;
+    topcenter.textContent = GUIDE;
+  }
+
+  function renderPanel() {
+    if (def.id !== "D" || state.view !== "pick") { panel.innerHTML = ""; return; }
+    const n = state.picks.size;
+    const all = n === NOTES.length;
+    panel.innerHTML = `
+      <div class="ph"><p>${GUIDE}</p><label><input type="checkbox" data-act="all" ${all ? "checked" : ""}>すべて</label></div>
+      <ul>${NOTES.map((x) => `<li ${state.excluded.has(x.id) ? "data-ex" : ""}><label><input type="checkbox" data-act="toggle" data-id="${x.id}" ${state.picks.has(x.id) ? "checked" : ""}><span class="sw" style="--paper:${x.paper}"></span><span>${x.text}</span></label></li>`).join("")}</ul>
+      <div class="pf">${countHtml(n)}<button type="button" class="btn secondary" data-act="cancel">やめる</button>
+        <button type="button" class="btn primary" data-act="start" ${n < 2 ? "disabled" : ""}>${ic("vote")}始める</button></div>`;
+  }
+
+  function renderBand() {
+    if (state.view !== "notice") { bandwrap.removeAttribute("data-show"); bandwrap.innerHTML = ""; return; }
+    bandwrap.setAttribute("data-show", "");
+    const ringHtml = `<div class="ring" style="--left:${state.left / 5}"><span>${state.left}</span></div>`;
+    if (!bandwrap.firstChild) {
+      bandwrap.innerHTML = `<section class="band" aria-label="次のステップへ進む予告">${ringHtml}
+        <div class="t"><p class="who">あなたが進めます</p><p class="lead">次は</p><p class="step">決選投票</p></div>
+        <button type="button" class="stop" data-act="hold">まって！</button></section>`;
+    } else bandwrap.querySelector(".ring").outerHTML = ringHtml;
+  }
+
+  function renderFollow() {
+    let html = "";
+    if (pointer !== null) {
+      const over = overId;
+      const overExcluded = over !== null && state.excluded.has(over);
+      const mk = (cls, text) => `<span class="mark ${cls}">${text}</span>`;
+      if (state.view === "board" && state.decidedId === null) {
+        if (state.mode === "decide") html = mk(`decide${overExcluded ? " dim" : ""}`, "決定");
+        else if (state.mode === "exclude") html = overExcluded ? mk("restore", "戻す") : mk("exclude", "除外");
+      } else if (state.view === "pick" && def.id === "E") {
+        html = over !== null && state.picks.has(over) ? mk("unpick", "外す") : mk("pick", "決選");
+      }
+    }
+    if (html === "") { follow.removeAttribute("data-show"); follow.innerHTML = ""; follow.dataset.key = ""; return; }
+    if (follow.dataset.key !== html) { follow.innerHTML = html; follow.dataset.key = html; }
+    follow.setAttribute("data-show", "");
+    follow.style.transform = `translate(${pointer.x}px, ${pointer.y}px)`;
+  }
+
+  // ── イベント ──
+  stage.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-act]");
+    if (btn && !btn.closest(".board")) {
+      const act = btn.dataset.act;
+      if (act === "mode") {
+        const again = btn.dataset.mode === state.mode && state.mode !== "normal";
+        setMode(again ? "normal" : btn.dataset.mode); // 持っているはんこをもう一度押すと手を空ける
+      } else if (act === "clear") clearDecision();
+      else if (act === "pick") openPick();
+      else if (act === "menu") { menuOpen = !menuOpen; sync(); }
+      else if (act === "cancel") cancelPick();
+      else if (act === "start") startNotice();
+      else if (act === "hold") hold();
+      else if (act === "decideOne") { const id = [...state.picks][0]; state.view = "board"; state.excluded.delete(id); decide(id); }
+      else if (act === "toggle") togglePick(btn.dataset.id);
+      else if (act === "all") { state.picks = btn.checked ? new Set(NOTES.map((n) => n.id)) : new Set(); sync(); }
+      return;
+    }
+    if (menuOpen && !event.target.closest(".menu")) { menuOpen = false; sync(); }
+  });
+
+  const toPoint = (event) => {
+    const rect = stage.getBoundingClientRect();
+    return { x: (event.clientX - rect.left) / scale, y: (event.clientY - rect.top) / scale };
+  };
+  const noteAt = (event) => event.target.closest?.(".note")?.dataset.id ?? null;
+  board.addEventListener("pointermove", (event) => { pointer = toPoint(event); overId = noteAt(event); renderFollow(); });
+  board.addEventListener("pointerleave", () => { pointer = null; overId = null; renderFollow(); });
+  board.addEventListener("click", (event) => {
+    const id = noteAt(event);
+    const v = state.view;
+    if (v === "pick") { if (id) togglePick(id); return; }
+    if (v === "runoff") { if (id) vote(id); return; }
+    if (v !== "board") return;
+    if (event.target.closest(".stamp")) { clearDecision(); return; }
+    if (state.decidedId !== null || id === null) return;
+    if (event.target.closest(".xseal")) { restore(id); return; }
+    if (state.mode === "decide") decide(id);
+    else if (state.mode === "exclude") state.excluded.has(id) ? restore(id) : exclude(id);
+  });
+
+  section.querySelector(".reset").addEventListener("click", reset);
+  reset();
+  fitStage();
+  return section;
+}
+
+const cases = document.getElementById("cases");
+const toc = document.getElementById("toc");
+for (const def of CASES) {
+  cases.appendChild(createCase(def));
+  const li = document.createElement("li");
+  li.innerHTML = `<a href="#case-${def.id}"${def.rec ? " data-rec" : ""}>${def.name}</a>`;
+  toc.appendChild(li);
+}
+</script>
+</body>
+</html>
